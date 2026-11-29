@@ -227,18 +227,21 @@ export default function BrokerMatrimony() {
         }
 
         const registeredProfiles = data.profiles.map((profile) => {
-          const details = profile.brokerDetails || {};
-          return {
-            id: profile.id,
-            userId: profile.id,
-            name: profile.fullName || "Matrimony Broker",
-            city: details.city || "",
-            experience: `${details.experienceYears ?? 0} years`,
-            bureau: details.businessName || "",
-            serviceArea: details.serviceArea || "",
-            about: details.about || "",
-          };
-        });
+  const details = profile.brokerDetails || {};
+
+  return {
+    id: profile.id,
+    userId: profile.id,
+    name: profile.fullName || "Matrimony Broker",
+    photo: profile.profilePhoto || "",
+    city: details.city || "",
+    experience: `${details.experienceYears ?? 0} years`,
+    bureau: details.businessName || "",
+    serviceArea: details.serviceArea || "",
+    about: details.about || "",
+    phone: profile.mobile || "",
+  };
+});
 
         if (!cancelled) {
           setBrokers((previous) =>
@@ -1618,23 +1621,56 @@ className="broker-hero-image"
 
                         <h3>{broker.name}</h3>
 
-                        {hasSubscription ? (
-                          <>
-                            <p className="broker-muted">📍 {broker.city}</p>
-                            <p className="broker-muted">💼 Experience: {broker.experience}</p>
-                            <p className="broker-muted">🏢 {broker.bureau || "Independent Broker"}</p>
+                        <>
+  <p className="broker-muted">
+    📍 {broker.city || "Location not specified"}
+  </p>
 
-                            {broker.phone && (
-                              <p className="broker-muted">📞 {broker.phone}</p>
-                            )}
-                          </>
-                        ) : (
-                          <div className="broker-service-card" style={{ marginTop: 12 }}>
-                            <strong>🔒 Broker details locked</strong>
-                            <p className="broker-muted">{isLoggedIn ? "Subscribe to view contact information and full profile details." : "Register or log in to continue. An active subscription is required to view contact information and biodata."}</p>
-                          </div>
-                        )}
+  <p className="broker-muted">
+    🏢 {broker.bureau || "Independent Broker"}
+  </p>
 
+  <p className="broker-muted">
+    💼 Experience: {broker.experience}
+  </p>
+
+  {hasSubscription ? (
+    <>
+      {broker.serviceArea && (
+        <p className="broker-muted">
+          Service area: {broker.serviceArea}
+        </p>
+      )}
+
+      {broker.about && (
+        <p className="broker-muted">
+          {broker.about}
+        </p>
+      )}
+
+      {broker.phone && (
+        <p className="broker-muted">
+          📞 {broker.phone}
+        </p>
+      )}
+
+      <p className="broker-muted">
+        👥 {count} biodata profiles
+      </p>
+    </>
+  ) : (
+    <div
+      className="broker-service-card"
+      style={{ marginTop: 12 }}
+    >
+      <strong>🔒 Additional details protected</strong>
+      <p className="broker-muted">
+        Subscribe to unlock eligible broker information
+        and contact options.
+      </p>
+    </div>
+  )}
+</>
                         <div className="broker-card-actions">
                           <button
                             className="broker-btn broker-btn-outline"

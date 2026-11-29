@@ -4,9 +4,9 @@ import Profile from "../models/Profile.js";
 import Subscription from "../models/Subscription.js";
 import { getPlan } from "../config/subscriptionPlans.js";
 
-// Public broker directory:
-// Guests and Starter subscribers see photos only.
-// Silver and Gold subscribers can see broker details.
+// Public broker directory.
+// Everyone can discover registered brokers through basic business information.
+// Protected profile details and contact information remain subscription-controlled.
 export async function getAllBrokers(req, res) {
   try {
     const brokers = await User.find({
@@ -19,11 +19,13 @@ export async function getAllBrokers(req, res) {
 
     const brokerIds = brokers.map((broker) => broker._id);
 
-    const photos = await Profile.find({
-      user: { $in: brokerIds },
-    })
-      .select("user profilePhoto")
-      .lean();
+    const photos = brokerIds.length
+      ? await Profile.find({
+          user: { $in: brokerIds },
+        })
+          .select("user profilePhoto")
+          .lean()
+      : [];
 
     const photoMap = new Map(
       photos.map((profile) => [
@@ -60,45 +62,53 @@ export async function getAllBrokers(req, res) {
       }
     }
 
-    const canViewDetails =
+    const canViewProtectedDetails =
       plan?.features?.protectedBrokerDetails === true;
 
     const canViewContact =
       plan?.features?.contactDetails === true;
 
-    // Guests and Starter subscribers receive photos only.
-    if (!canViewDetails) {
-      const profiles = brokers
-        .map((broker) => ({
-          profilePhoto: photoMap.get(broker._id.toString()) || "",
-        }))
-        .filter((broker) => broker.profilePhoto);
+    // Always return registered broker cards, even without photos.
+    // Public fields: name, business name, city and experience.
+    const profiles = brokers.map((broker) => {
+      const details = broker.brokerDetails || {};
 
-      return res.status(200).json({
-        success: true,
-        accessLevel: "photo-only",
-        count: profiles.length,
-        profiles,
-      });
-    }
+      return {
+        id: broker._id.toString(),
+        fullName: broker.fullName || "Matrimony Broker",
+        profilePhoto: photoMap.get(broker._id.toString()) || "",
 
-    // Silver and Gold subscribers receive broker details.
-    const profiles = brokers.map((broker) => ({
-      id: broker._id.toString(),
-      fullName: broker.fullName,
-      profilePhoto: photoMap.get(broker._id.toString()) || "",
-      brokerDetails: broker.brokerDetails || {},
-      ...(canViewContact
-        ? {
-            email: broker.email,
-            mobile: broker.mobile || "",
-          }
-        : {}),
-    }));
+        brokerDetails: {
+          businessName: details.businessName || "",
+          city: details.city || "",
+          experienceYears: details.experienceYears ?? 0,
+
+          ...(canViewProtectedDetails
+            ? {
+                serviceArea: details.serviceArea || "",
+                about: details.about || "",
+              }
+            : {}),
+        },
+
+        ...(canViewContact
+          ? {
+              email: broker.email || "",
+              mobile: broker.mobile || "",
+            }
+          : {}),
+      };
+    });
+
+    const accessLevel = canViewContact
+      ? "full"
+      : canViewProtectedDetails
+        ? "protected-details"
+        : "basic";
 
     return res.status(200).json({
       success: true,
-      accessLevel: "full",
+      accessLevel,
       count: profiles.length,
       profiles,
     });
@@ -116,7 +126,12 @@ export async function getAllBrokers(req, res) {
 export async function getMyBrokerProfile(req, res) {
   try {
     const user = req.user;
-    const savedProfile = await Profile.findOne({ user: user._id }).select("profilePhoto").lean();
+
+    const savedProfile = await Profile.findOne({
+      user: user._id,
+    })
+      .select("profilePhoto")
+      .lean();
 
     return res.status(200).json({
       success: true,
@@ -197,4 +212,3 @@ export async function updateMyBrokerProfile(req, res) {
     });
   }
 }
-
