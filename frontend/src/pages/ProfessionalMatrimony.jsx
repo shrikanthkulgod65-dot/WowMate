@@ -38,40 +38,6 @@ const professionCategories = [
 export default function ProfessionalMatrimony() {
   const navigate = useNavigate();
 
-const handleProtectedProfileNavigation = async (event) => {
-    event.preventDefault();
-
-    const token =
-      localStorage.getItem("token") ||
-      sessionStorage.getItem("token");
-
-    if (!token) {
-      navigate("/subscription-plans");
-      return;
-    }
-
-    try {
-      const response = await fetch("/api/subscriptions/me", {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (response.ok && data.active === true) {
-        navigate("/discover-profiles");
-      } else {
-        navigate("/subscription-plans");
-      }
-    } catch (error) {
-      console.error("Subscription verification failed:", error);
-      navigate("/subscription-plans");
-    }
-  };
-
   const [homeUser, setHomeUser] = useState(null);
   const [homeProfile, setHomeProfile] = useState(null);
 
@@ -761,14 +727,10 @@ const handleProtectedProfileNavigation = async (event) => {
             </div>
             <h3>Meet Registered Professionals</h3>
             <p>
-              Explore real member profiles in the secure discovery area.
-              Sign in and check your membership access to continue.
+              Explore professional matrimony profiles for free.
+              Discover compatible matches and connect with members.
             </p>
-            <Link
-              to="/subscription-plans"
-              className="pro-btn"
-              onClick={handleProtectedProfileNavigation}
-            >
+            <Link to="/discover-profiles" className="pro-btn">
               Explore Real Profiles <ArrowRight size={18} />
             </Link>
           </div>

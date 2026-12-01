@@ -22,41 +22,6 @@ export default function FarmerMatrimony() {
   const [maxAge, setMaxAge] = useState("30");
   const [location, setLocation] = useState("");
 
-  // Verify subscription before opening protected profile discovery.
-  const handleProtectedProfileNavigation = async (event) => {
-    event.preventDefault();
-
-    const token =
-      localStorage.getItem("token") ||
-      sessionStorage.getItem("token");
-
-    if (!token) {
-      navigate("/subscription-plans");
-      return;
-    }
-
-    try {
-      const response = await fetch("/api/subscriptions/me", {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (response.ok && data.active === true) {
-        navigate("/discover-profiles");
-      } else {
-        navigate("/subscription-plans");
-      }
-    } catch (error) {
-      console.error("Subscription verification failed:", error);
-      navigate("/subscription-plans");
-    }
-  };
-
   // Keep the account action synchronized with login/logout.
   useEffect(() => {
     const refreshHomeAccount = () => {
@@ -735,9 +700,8 @@ export default function FarmerMatrimony() {
             </p>
 
             <Link
-              to="/subscription-plans"
+              to="/discover-profiles"
               className="farmer-btn"
-              onClick={handleProtectedProfileNavigation}
             >
               Discover Real Profiles
               <ArrowRight size={18} />
