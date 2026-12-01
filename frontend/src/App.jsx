@@ -28,7 +28,6 @@ import MyProfile from "./pages/MyProfile";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import ProfessionalMatrimony from "./pages/ProfessionalMatrimony";
 import SearchResults from "./pages/SearchResults";
-import PaymentResult from "./pages/PaymentResult";
 import SubscriptionPlans from "./pages/SubscriptionPlans";
 import Terms from "./pages/Terms";
 
@@ -235,10 +234,7 @@ function AppRoutes() {
 
         {/* Payment */}
 
-        <Route
-          path="/payment-result"
-          element={<PaymentResult />}
-        />
+        
 
         <Route
           path="/subscription-plans"
