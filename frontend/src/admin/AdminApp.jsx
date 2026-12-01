@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   BriefcaseBusiness,
   CreditCard,
-  IndianRupee,
   Flag,
   Settings,
   LogOut,
@@ -25,7 +24,6 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AdminLogin from "./pages/AdminLogin";
 import AdminSettings from "./pages/AdminSettings";
 import BrokerManagement from "./pages/BrokerManagement";
-import PaymentsManagement from "./pages/PaymentsManagement";
 import ProfileManagement from "./pages/ProfileManagement";
 import ReportsManagement from "./pages/ReportsManagement";
 import SubscriptionManagement from "./pages/SubscriptionManagement";
@@ -38,7 +36,6 @@ const menuItems = [
   { title: "Profile Verification", path: "/admin/profile-verification", icon: ShieldCheck },
   { title: "Brokers", path: "/admin/brokers", icon: BriefcaseBusiness },
   { title: "Subscriptions", path: "/admin/subscriptions", icon: CreditCard },
-  { title: "Payments", path: "/admin/payments", icon: IndianRupee },
   { title: "Reports", path: "/admin/reports", icon: Flag },
   { title: "Analytics", path: "/admin/analytics", icon: BarChart3 },
   { title: "Settings", path: "/admin/settings", icon: Settings },
@@ -133,8 +130,8 @@ function AdminAnalytics() {
         <h3>Platform Analytics</h3>
         <p>
           Analytics workspace is ready. Registration trends,
-          membership growth, broker performance, and revenue
-          charts can be connected in the next phase.
+          membership growth, and broker performance charts
+          can be connected in the next phase.
         </p>
       </section>
     </div>
@@ -158,7 +155,6 @@ export default function AdminApp() {
         <Route path="profile-verification" element={<ProfileManagement />} />
         <Route path="brokers" element={<BrokerManagement />} />
         <Route path="subscriptions" element={<SubscriptionManagement />} />
-        <Route path="payments" element={<PaymentsManagement />} />
         <Route path="reports" element={<ReportsManagement />} />
         <Route path="analytics" element={<AdminAnalytics />} />
         <Route path="settings" element={<AdminSettings />} />
