@@ -200,25 +200,9 @@ function AppRoutes() {
           element={<MyProfile />}
         />
 
-        {/* Advanced Search - Paid Subscription Required */}
+       <Route path="/search" element={<SearchResults />} />
 
-        <Route
-          path="/search"
-          element={
-            <RequireSubscription requiredFeature="advancedFilters">
-              <SearchResults />
-            </RequireSubscription>
-          }
-        />
-
-        <Route
-          path="/search-results"
-          element={
-            <RequireSubscription requiredFeature="advancedFilters">
-              <SearchResults />
-            </RequireSubscription>
-          }
-        />
+<Route path="/search-results" element={<SearchResults />} />
 
         {/* Discover Profiles - No Subscription Gate */}
 

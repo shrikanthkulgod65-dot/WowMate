@@ -16,7 +16,6 @@ import {
 
 import authMiddleware from "../middleware/authMiddleware.js";
 import optionalAuth from "../middleware/optionalAuth.js";
-import { requireFeature } from "../middleware/subscriptionMiddleware.js";
 import profilePhotoUpload from "../middleware/profilePhotoUpload.js";
 
 const router = express.Router();
@@ -24,7 +23,7 @@ const router = express.Router();
 // Public profile photos only.
 router.get("/public", optionalAuth, getPublicProfiles);
 
-// Discovery controller returns only permitted profile information.
+// Discovery controller.
 router.get("/discover", optionalAuth, discoverProfiles);
 
 // All routes below require login.
@@ -39,17 +38,13 @@ router.post(
   uploadMyProfilePhoto
 );
 
-// Unlock an individual member's contact details.
+// Free contact unlocking for logged-in members.
 router.post(
   "/:profileId/contact-unlock",
   unlockProfileContact
 );
 
-// Advanced profile search: Silver and Gold.
-router.get(
-  "/search",
-  requireFeature("advancedFilters"),
-  searchProfiles
-);
+// Advanced search for logged-in members.
+router.get("/search", searchProfiles);
 
 export default router;

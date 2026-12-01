@@ -2,9 +2,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-const API_URL = (
-  import.meta.env.VITE_API_URL || "https://wowmate.co.in/api"
-).replace(/\/+$/, "");
 
 const plans = [
   {
@@ -80,44 +77,6 @@ const plans = [
   },
 ];
 
-function loadCashfreeScript() {
-  return new Promise((resolve) => {
-    if (window.Cashfree) {
-      resolve(true);
-      return;
-    }
-
-    const existingScript = document.querySelector(
-      'script[src="https://sdk.cashfree.com/js/v3/cashfree.js"]'
-    );
-
-    if (existingScript) {
-      existingScript.addEventListener(
-        "load",
-        () => resolve(Boolean(window.Cashfree)),
-        { once: true }
-      );
-
-      existingScript.addEventListener(
-        "error",
-        () => resolve(false),
-        { once: true }
-      );
-
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
-    script.async = true;
-
-    script.onload = () => resolve(Boolean(window.Cashfree));
-    script.onerror = () => resolve(false);
-
-    document.body.appendChild(script);
-  });
-}
-
 export default function SubscriptionPlans() {
   const navigate = useNavigate();
 
@@ -134,7 +93,7 @@ export default function SubscriptionPlans() {
     setMessageType(type);
   };
 
-  const handleSubscribe = async (plan) => {
+  const handleSubscribe = (plan) => {
     if (loadingPlan) return;
 
     const token = getToken();
@@ -144,85 +103,10 @@ export default function SubscriptionPlans() {
       return;
     }
 
-    setLoadingPlan(plan.id);
-    setMessage("");
-
-    try {
-      // Load Cashfree Checkout SDK.
-      const scriptLoaded = await loadCashfreeScript();
-
-      if (!scriptLoaded) {
-        throw new Error(
-          "Unable to load Cashfree Checkout. Please retry."
-        );
-      }
-
-      // Create payment order through the backend.
-      const orderResponse = await fetch(
-        `${API_URL}/subscriptions/cashfree/create-order`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            planId: plan.id,
-          }),
-        }
-      );
-
-      const orderData = await orderResponse.json().catch(() => ({}));
-
-      if (!orderResponse.ok || !orderData.success) {
-        throw new Error(
-          orderData.message ||
-            "Unable to create Cashfree payment order."
-        );
-      }
-
-      const paymentSessionId =
-        orderData.order?.paymentSessionId;
-
-      const environment = orderData.environment;
-
-      if (
-        !paymentSessionId ||
-        !["sandbox", "production"].includes(environment)
-      ) {
-        throw new Error(
-          "Invalid Cashfree payment session."
-        );
-      }
-
-      // Initialize Cashfree Checkout.
-      const cashfree = window.Cashfree({
-        mode: environment,
-      });
-
-      // Open hosted Cashfree checkout.
-      const checkoutResult = await cashfree.checkout({
-        paymentSessionId,
-        redirectTarget: "_self",
-      });
-
-      if (checkoutResult?.error) {
-        throw new Error(
-          checkoutResult.error.message ||
-            "Cashfree checkout failed."
-        );
-      }
-    } catch (error) {
-      console.error("Cashfree checkout error:", error);
-
-      showMessage(
-        error.message ||
-          "Unable to start payment. Please try again.",
-        "error"
-      );
-
-      setLoadingPlan(null);
-    }
+    showMessage(
+      `UPI QR payment for the ${plan.name} plan is being set up. Please try again later.`,
+      "error"
+    );
   };
 
   return (
@@ -364,10 +248,9 @@ export default function SubscriptionPlans() {
 
           <div className="pricing-note">
             <p>
-              <strong>Secure payments:</strong> Payments are
-              processed securely through Cashfree. Your
-              membership activates after successful payment
-              verification.
+              <strong>UPI payments:</strong> UPI QR payment
+              setup is in progress. Membership will activate
+              only after payment verification.
             </p>
 
             <p>

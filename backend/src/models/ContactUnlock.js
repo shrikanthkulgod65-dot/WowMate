@@ -22,12 +22,12 @@ const contactUnlockSchema = new mongoose.Schema(
       required: true,
     },
 
-    subscription: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Subscription",
-      required: true,
-      index: true,
-    },
+   subscription: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "Subscription",
+  required: false,
+  index: true,
+},
 
     unlockedAt: {
       type: Date,

@@ -2346,5 +2346,3 @@ className="broker-hero-image"
     </div>
   );
 }
-
-

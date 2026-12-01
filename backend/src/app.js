@@ -13,9 +13,7 @@ import profileRoutes from "./routes/profileRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import subscriptionRoutes from "./routes/subscriptionRoutes.js";
 
-import {
-  handleCashfreeWebhook,
-} from "./controllers/cashfreeWebhookController.js";
+
 
 import {
   errorMiddleware,
@@ -79,15 +77,7 @@ app.use(async (req, res, next) => {
 
 
 
-// Cashfree webhook must receive the original raw request body.
-app.post(
-  "/api/subscriptions/cashfree/webhook",
-  express.raw({
-    type: "application/json",
-    limit: "1mb",
-  }),
-  handleCashfreeWebhook
-);
+
 
 // Parse other incoming request bodies
 app.use(express.json({ limit: "1mb" }));
