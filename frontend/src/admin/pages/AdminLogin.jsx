@@ -5,7 +5,9 @@ import { ShieldCheck, Eye, EyeOff, LockKeyhole } from "lucide-react";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://wowmate.co.in"
-).replace(/\/$/, "");
+)
+  .replace(/\/$/, "")
+  .replace(/\/api$/, "");
 
 export default function AdminLogin() {
   const navigate = useNavigate();
