@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 
 import { useEffect, useState } from "react";
 
@@ -15,6 +16,10 @@ import Footer from "./components/Footer";
 
 import AdminApp from "./admin/AdminApp";
 
+// Mobile application
+import MobileApp from "./mobile/MobileApp";
+
+// Website pages
 import About from "./pages/About";
 import Dashboard from "./pages/Dashboard";
 import AIMatch from "./pages/AIMatch";
@@ -31,9 +36,11 @@ import SearchResults from "./pages/SearchResults";
 import SubscriptionPlans from "./pages/SubscriptionPlans";
 import Terms from "./pages/Terms";
 
+// Authentication
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 
+// Styles
 import "./admin/styles/admin.css";
 import "./index.css";
 
@@ -57,7 +64,6 @@ function ComingSoon({ title }) {
 
 // --------------------------------------------------
 // Subscription Access Protection
-// Used for paid features such as Advanced Search
 // --------------------------------------------------
 
 function RequireSubscription({ children, requiredFeature }) {
@@ -73,9 +79,7 @@ function RequireSubscription({ children, requiredFeature }) {
         sessionStorage.getItem("token");
 
       if (!token) {
-        if (!cancelled) {
-          setAccess("blocked");
-        }
+        if (!cancelled) setAccess("blocked");
         return;
       }
 
@@ -106,9 +110,7 @@ function RequireSubscription({ children, requiredFeature }) {
       } catch (error) {
         console.error("Subscription verification failed:", error);
 
-        if (!cancelled) {
-          setAccess("blocked");
-        }
+        if (!cancelled) setAccess("blocked");
       }
     }
 
@@ -152,17 +154,28 @@ function AppRoutes() {
 
   const isAdminPage = pathname.startsWith("/admin");
 
+  const isMobilePreview =
+    pathname === "/mobile-preview" ||
+    pathname.startsWith("/mobile-preview/");
+
   return (
     <>
-      {!isAuthPage && !isAdminPage && <Navbar />}
+      {/* Website navigation */}
+      {!isAuthPage && !isAdminPage && !isMobilePreview && (
+        <Navbar />
+      )}
 
       <Routes>
-        {/* PUBLIC WEBSITE ROUTES */}
+        {/* MOBILE APP PREVIEW */}
+        <Route
+          path="/mobile-preview"
+          element={<MobileApp />}
+        />
 
+        {/* PUBLIC WEBSITE */}
         <Route path="/" element={<Home />} />
 
-        {/* Matrimony Categories */}
-
+        {/* MATRIMONY CATEGORIES */}
         <Route
           path="/farmer-matrimony"
           element={<FarmerMatrimony />}
@@ -173,38 +186,43 @@ function AppRoutes() {
           element={<ProfessionalMatrimony />}
         />
 
-        {/* Broker Services */}
-
+        {/* BROKER SERVICES */}
         <Route path="/broker" element={<Brokerservices />} />
+
         <Route
           path="/broker-matrimony"
           element={<Brokerservices />}
         />
+
         <Route
           path="/broker-services"
           element={<Brokerservices />}
         />
 
-        {/* Authentication */}
-
+        {/* AUTHENTICATION */}
         <Route path="/login" element={<Login />} />
+
         <Route path="/register" element={<Register />} />
 
-        {/* Member Dashboard */}
-
+        {/* MEMBER DASHBOARD */}
         <Route path="/dashboard" element={<Dashboard />} />
+
         <Route path="/my-profile" element={<MyProfile />} />
+
         <Route
           path="/dashboard/my-profile"
           element={<MyProfile />}
         />
 
-       <Route path="/search" element={<SearchResults />} />
+        {/* SEARCH */}
+        <Route path="/search" element={<SearchResults />} />
 
-<Route path="/search-results" element={<SearchResults />} />
+        <Route
+          path="/search-results"
+          element={<SearchResults />}
+        />
 
-        {/* Discover Profiles - No Subscription Gate */}
-
+        {/* DISCOVER */}
         <Route
           path="/discover"
           element={<DiscoverProfiles />}
@@ -215,34 +233,29 @@ function AppRoutes() {
           element={<DiscoverProfiles />}
         />
 
-        {/* AI Match */}
-
+        {/* AI MATCH */}
         <Route path="/AIMatch" element={<AIMatch />} />
 
-        {/* Member Interests */}
-
+        {/* INTERESTS */}
         <Route
           path="/my-interests"
           element={<ComingSoon title="My Interests" />}
         />
 
-        {/* Information Pages */}
-
+        {/* INFORMATION PAGES */}
         <Route path="/about" element={<About />} />
+
         <Route path="/contact" element={<Contact />} />
+
         <Route path="/blog" element={<Blog />} />
 
-        {/* Payment */}
-
-        
-
+        {/* SUBSCRIPTIONS */}
         <Route
           path="/subscription-plans"
           element={<SubscriptionPlans />}
         />
 
-        {/* Legal Pages */}
-
+        {/* LEGAL PAGES */}
         <Route
           path="/privacy-policy"
           element={<PrivacyPolicy />}
@@ -251,18 +264,19 @@ function AppRoutes() {
         <Route path="/terms" element={<Terms />} />
 
         {/* ADMIN PANEL */}
-
         <Route path="/admin/*" element={<AdminApp />} />
 
         {/* PAGE NOT FOUND */}
-
         <Route
           path="*"
           element={<ComingSoon title="Page Not Found" />}
         />
       </Routes>
 
-      {!isAuthPage && !isAdminPage && <Footer />}
+      {/* Website footer */}
+      {!isAuthPage && !isAdminPage && !isMobilePreview && (
+        <Footer />
+      )}
     </>
   );
 }
@@ -272,6 +286,12 @@ function AppRoutes() {
 // --------------------------------------------------
 
 export default function App() {
+  // Android and iOS open the dedicated mobile application.
+  if (Capacitor.isNativePlatform()) {
+    return <MobileApp />;
+  }
+
+  // Normal browser continues to use the existing website.
   return (
     <BrowserRouter>
       <AppRoutes />
