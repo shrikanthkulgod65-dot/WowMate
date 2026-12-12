@@ -1,42 +1,20 @@
 
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Search,
-  RefreshCw,
-  Download,
-  Users,
-  UserCheck,
-  UserX,
-  ShieldAlert,
-  Eye,
-  X,
-  CheckCircle,
-  AlertCircle,
-  Ban,
-  Mail,
-  Phone,
-  CalendarDays,
-  Filter,
-  Briefcase,
+  Search, RefreshCw, Download, Users, UserCheck,
+  UserX, ShieldAlert, Eye, X, Mail, Phone,
+  CalendarDays, Briefcase, ChevronLeft, ChevronRight,
+  Filter, ShieldCheck, AlertCircle, UserRound,
 } from "lucide-react";
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://wowmate.co.in"
-).replace(/\/$/, "");
+  import.meta.env.VITE_API_URL || ""
+).replace(/\/+$/, "").replace(/\/api$/, "");
 
 const formatDate = (date) => {
   if (!date) return "—";
-
   const parsed = new Date(date);
-
   if (Number.isNaN(parsed.getTime())) return "—";
-
   return parsed.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -44,232 +22,137 @@ const formatDate = (date) => {
   });
 };
 
-const statusClass = (status) => {
-  switch (String(status || "").toLowerCase()) {
-    case "active":
-      return "success";
-    case "suspended":
-      return "warning";
-    case "blocked":
-      return "danger";
-    default:
-      return "neutral";
-  }
-};
+const getStatus = (status) =>
+  String(status || "active").toLowerCase();
+
+const statusLabel = (status) =>
+  getStatus(status).charAt(0).toUpperCase() +
+  getStatus(status).slice(1);
 
 export default function UsersManagement() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [roleFilter, setRoleFilter] = useState("all");
-
+  const [role, setRole] = useState("all");
+  const [status, setStatus] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 20,
+    total: 0,
+    totalPages: 1,
+  });
   const [selectedUser, setSelectedUser] = useState(null);
-  const [updatingId, setUpdatingId] = useState("");
 
-  const getHeaders = () => {
-    const token = localStorage.getItem("token");
-
-    return {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    };
-  };
+  const token = localStorage.getItem("token");
 
   const fetchUsers = useCallback(async () => {
+    if (!token) {
+      setError("Your admin session has expired. Please log in again.");
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setError("");
 
     try {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: "20",
+      });
+
+      if (search.trim()) params.set("search", search.trim());
+      if (role !== "all") params.set("role", role);
+      if (status !== "all") params.set("status", status);
+
       const response = await fetch(
-        `${API_URL}/api/admin/users`,
+        `${API_URL}/api/admin/users?${params.toString()}`,
         {
-          method: "GET",
-          headers: getHeaders(),
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 
-      const data = await response.json();
+      const result = await response.json();
 
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to load users."
-        );
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to load users.");
       }
 
-      setUsers(
-        Array.isArray(data.users)
-          ? data.users
-          : Array.isArray(data)
-            ? data
-            : []
-      );
+      setUsers(Array.isArray(result.data) ? result.data : []);
+      setPagination(result.pagination || {
+        page,
+        limit: 20,
+        total: 0,
+        totalPages: 1,
+      });
     } catch (err) {
-      setError(
-        err.message ||
-          "Unable to connect to the users API."
-      );
+      setError(err.message || "Unable to connect to the server.");
+      setUsers([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token, page, search, role, status]);
 
   useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
+    const timer = setTimeout(() => {
+      fetchUsers();
+    }, search ? 350 : 0);
 
-  const filteredUsers = useMemo(() => {
-    return users.filter((user) => {
-      const query = search.trim().toLowerCase();
+    return () => clearTimeout(timer);
+  }, [fetchUsers, search]);
 
-      const matchesSearch =
-        String(user.fullName || "")
-          .toLowerCase()
-          .includes(query) ||
-        String(user.email || "")
-          .toLowerCase()
-          .includes(query) ||
-        String(user.mobile || "")
-          .toLowerCase()
-          .includes(query) ||
-        String(user._id || "")
-          .toLowerCase()
-          .includes(query);
-
-      const matchesStatus =
-        statusFilter === "all" ||
-        String(user.accountStatus || "active").toLowerCase() ===
-          statusFilter;
-
-      const matchesRole =
-        roleFilter === "all" ||
-        String(user.role || "user").toLowerCase() ===
-          roleFilter;
-
-      return (
-        matchesSearch &&
-        matchesStatus &&
-        matchesRole
-      );
-    });
-  }, [users, search, statusFilter, roleFilter]);
-
-  const stats = useMemo(() => {
-    return {
-      total: users.length,
-
-      active: users.filter(
-        (user) =>
-          String(user.accountStatus || "active").toLowerCase() ===
-          "active"
-      ).length,
-
-      suspended: users.filter(
-        (user) =>
-          String(user.accountStatus).toLowerCase() ===
-          "suspended"
-      ).length,
-
-      blocked: users.filter(
-        (user) =>
-          String(user.accountStatus).toLowerCase() ===
-          "blocked"
-      ).length,
-    };
-  }, [users]);
-
-  const updateUserStatus = async (userId, accountStatus) => {
-    const action =
-      accountStatus.charAt(0).toUpperCase() +
-      accountStatus.slice(1);
-
-    const confirmed = window.confirm(
-      `Are you sure you want to ${action.toLowerCase()} this account?`
-    );
-
-    if (!confirmed) return;
-
-    setUpdatingId(userId);
-
-    try {
-      const response = await fetch(
-        `${API_URL}/api/admin/users/${userId}/status`,
-        {
-          method: "PATCH",
-          headers: getHeaders(),
-          body: JSON.stringify({ accountStatus }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to update account status."
-        );
-      }
-
-      await fetchUsers();
-      setSelectedUser(null);
-    } catch (err) {
-      window.alert(
-        err.message || "Account status update failed."
-      );
-    } finally {
-      setUpdatingId("");
-    }
-  };
+  const stats = useMemo(() => ({
+    total: pagination.total,
+    active: users.filter(
+      (u) => getStatus(u.accountStatus) === "active"
+    ).length,
+    suspended: users.filter(
+      (u) => getStatus(u.accountStatus) === "suspended"
+    ).length,
+    blocked: users.filter(
+      (u) => getStatus(u.accountStatus) === "blocked"
+    ).length,
+  }), [users, pagination.total]);
 
   const exportCSV = () => {
     const rows = [
-      [
-        "User ID",
-        "Full Name",
-        "Email",
-        "Mobile",
-        "Role",
-        "Account Status",
-        "Email Verified",
-        "Registration Date",
-      ],
-
-      ...filteredUsers.map((user) => [
-        user._id || "",
-        user.fullName || "",
-        user.email || "",
-        user.mobile || "",
-        user.role || "user",
-        user.accountStatus || "active",
-        user.isEmailVerified ? "Yes" : "No",
-        user.createdAt || "",
+      ["Name", "Email", "Mobile", "Role", "Status", "Email Verified", "Joined"],
+      ...users.map((u) => [
+        u.fullName || "",
+        u.email || "",
+        u.mobile || "",
+        u.role || "user",
+        u.accountStatus || "active",
+        u.isEmailVerified ? "Yes" : "No",
+        formatDate(u.createdAt),
       ]),
     ];
 
-    const csv = rows
-      .map((row) =>
-        row
-          .map(
-            (value) =>
-              `"${String(value ?? "").replace(/"/g, '""')}"`
-          )
-          .join(",")
-      )
-      .join("\n");
+    const csv = rows.map((row) =>
+      row.map((value) =>
+        `"${String(value ?? "").replace(/"/g, '""')}"`
+      ).join(",")
+    ).join("\n");
 
-    const blob = new Blob([csv], {
+    const blob = new Blob(["\uFEFF" + csv], {
       type: "text/csv;charset=utf-8;",
     });
 
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-
     link.href = url;
-    link.download = "wowmate-users.csv";
+    link.download = `wowmate-users-page-${page}.csv`;
     link.click();
-
     URL.revokeObjectURL(url);
+  };
+
+  const changeFilter = (setter, value) => {
+    setter(value);
+    setPage(1);
   };
 
   return (
@@ -277,469 +160,559 @@ export default function UsersManagement() {
       <style>{`
         .um-page {
           width: 100%;
-          color: #202438;
-          font-family: inherit;
+          color: #2c2142;
+          font-family: "DM Sans", Inter, sans-serif;
         }
 
         .um-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 15px;
-          margin-bottom: 24px;
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          flex-wrap:wrap;
+          gap:16px;
+          margin-bottom:25px;
+        }
+
+        .um-eyebrow {
+          color:#8055e9;
+          font-size:10px;
+          font-weight:800;
+          letter-spacing:1.6px;
         }
 
         .um-title {
-          font-size: 25px;
-          font-weight: 750;
-          margin: 0;
+          margin:8px 0 5px;
+          font:800 28px Manrope, sans-serif;
+          color:#30204f;
         }
 
         .um-subtitle {
-          font-size: 13px;
-          color: #85899b;
-          margin-top: 7px;
+          margin:0;
+          color:#91899f;
+          font-size:12px;
         }
 
         .um-actions {
-          display: flex;
-          gap: 9px;
-          flex-wrap: wrap;
+          display:flex;
+          gap:9px;
+          flex-wrap:wrap;
         }
 
         .um-btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          padding: 10px 14px;
-          border: 1px solid #e6e8ef;
-          border-radius: 9px;
-          background: white;
-          color: #41465b;
-          font-weight: 600;
-          font-size: 12px;
-          cursor: pointer;
+          display:inline-flex;
+          align-items:center;
+          justify-content:center;
+          gap:8px;
+          padding:10px 14px;
+          border:1px solid #eae6f1;
+          border-radius:10px;
+          background:#fff;
+          color:#625773;
+          font-size:12px;
+          font-weight:700;
+          cursor:pointer;
+          transition:.2s;
+        }
+
+        .um-btn:hover {
+          border-color:#cbb9f6;
+          color:#7950e8;
+          transform:translateY(-1px);
         }
 
         .um-btn.primary {
-          background: #6746df;
-          border-color: #6746df;
-          color: white;
-        }
-
-        .um-btn.danger {
-          color: #d44343;
-          border-color: #ffdada;
-          background: #fff6f6;
+          color:white;
+          border-color:#7950e8;
+          background:linear-gradient(110deg,#7045d8,#9467ee);
+          box-shadow:0 6px 15px #7950e82b;
         }
 
         .um-btn:disabled {
-          opacity: .6;
-          cursor: not-allowed;
+          opacity:.55;
+          cursor:not-allowed;
+          transform:none;
         }
 
         .um-stats {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 14px;
-          margin-bottom: 22px;
+          display:grid;
+          grid-template-columns:repeat(4,minmax(0,1fr));
+          gap:15px;
+          margin-bottom:20px;
         }
 
         .um-stat {
-          background: white;
-          border: 1px solid #eceef4;
-          border-radius: 13px;
-          padding: 17px;
-          min-width: 0;
+          padding:19px;
+          border:1px solid #eeeaf4;
+          border-radius:15px;
+          background:white;
+          box-shadow:0 5px 20px #27174408;
         }
 
         .um-stat-top {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 8px;
-          color: #85899b;
-          font-size: 12px;
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          color:#8e879c;
+          font-size:11px;
+          font-weight:600;
         }
 
         .um-stat-icon {
-          width: 35px;
-          height: 35px;
-          display: grid;
-          place-items: center;
-          border-radius: 10px;
-          background: #f0edff;
-          color: #6746df;
+          display:grid;
+          place-items:center;
+          width:39px;
+          height:39px;
+          border-radius:12px;
         }
 
+        .um-stat-icon.purple {color:#8055e9;background:#f0eaff;}
+        .um-stat-icon.green {color:#1aab75;background:#e7f8f0;}
+        .um-stat-icon.orange {color:#e49536;background:#fff2e2;}
+        .um-stat-icon.red {color:#dd5a62;background:#fff0f0;}
+
         .um-stat-value {
-          font-size: 25px;
-          font-weight: 750;
-          margin-top: 13px;
+          margin-top:12px;
+          color:#34205d;
+          font:800 27px Manrope,sans-serif;
+        }
+
+        .um-stat-note {
+          margin-top:5px;
+          color:#a29bac;
+          font-size:10px;
         }
 
         .um-panel {
-          background: white;
-          border: 1px solid #eceef4;
-          border-radius: 13px;
-          overflow: hidden;
+          overflow:hidden;
+          border:1px solid #eeeaf4;
+          border-radius:15px;
+          background:white;
+          box-shadow:0 6px 22px #27174408;
         }
 
         .um-toolbar {
-          display: flex;
-          gap: 10px;
-          align-items: center;
-          flex-wrap: wrap;
-          padding: 16px;
-          border-bottom: 1px solid #eff0f4;
+          display:flex;
+          align-items:center;
+          flex-wrap:wrap;
+          gap:10px;
+          padding:17px;
+          border-bottom:1px solid #f0edf5;
         }
 
         .um-search {
-          display: flex;
-          align-items: center;
-          gap: 9px;
-          border: 1px solid #e7e9f0;
-          border-radius: 9px;
-          padding: 0 11px;
-          height: 39px;
-          flex: 1;
-          min-width: 200px;
-          color: #9296a7;
+          display:flex;
+          align-items:center;
+          gap:9px;
+          flex:1;
+          min-width:220px;
+          height:41px;
+          padding:0 12px;
+          border:1px solid #eae6f1;
+          border-radius:10px;
+          color:#9a91aa;
+        }
+
+        .um-search:focus-within {
+          border-color:#a98be9;
+          box-shadow:0 0 0 3px #7950e812;
         }
 
         .um-search input {
-          width: 100%;
-          border: 0;
-          outline: none;
-          background: transparent;
-          font-size: 12px;
-          color: #202438;
+          width:100%;
+          border:0;
+          outline:0;
+          background:transparent;
+          color:#35294a;
+          font:12px inherit;
         }
 
         .um-select {
-          height: 39px;
-          padding: 0 11px;
-          border: 1px solid #e7e9f0;
-          border-radius: 9px;
-          background: white;
-          color: #51566b;
-          outline: none;
-          font-size: 12px;
-          min-width: 135px;
+          height:41px;
+          min-width:140px;
+          padding:0 12px;
+          border:1px solid #eae6f1;
+          border-radius:10px;
+          outline:none;
+          background:white;
+          color:#665b78;
+          font-size:11px;
         }
 
-        .um-table-wrap {
-          overflow-x: auto;
-        }
+        .um-table-wrap {overflow-x:auto;}
 
         .um-table {
-          width: 100%;
-          border-collapse: collapse;
-          text-align: left;
-          min-width: 850px;
+          width:100%;
+          min-width:850px;
+          border-collapse:collapse;
+          text-align:left;
         }
 
         .um-table th {
-          padding: 13px 16px;
-          background: #fafafe;
-          color: #9296a7;
-          font-size: 10px;
-          text-transform: uppercase;
-          letter-spacing: .5px;
-          font-weight: 700;
+          padding:14px 16px;
+          background:#faf9fc;
+          color:#938ba0;
+          font-size:9px;
+          font-weight:800;
+          letter-spacing:.8px;
+          text-transform:uppercase;
         }
 
         .um-table td {
-          padding: 15px 16px;
-          border-top: 1px solid #f0f1f5;
-          font-size: 12px;
-          color: #555a6e;
+          padding:14px 16px;
+          border-top:1px solid #f1eef5;
+          color:#625a70;
+          font-size:11px;
         }
 
+        .um-table tbody tr:hover {background:#fcfbff;}
+
         .um-user {
-          display: flex;
-          align-items: center;
-          gap: 10px;
+          display:flex;
+          align-items:center;
+          gap:10px;
         }
 
         .um-avatar {
-          width: 35px;
-          height: 35px;
-          display: grid;
-          place-items: center;
-          border-radius: 50%;
-          background: #f0edff;
-          color: #6746df;
-          font-weight: 750;
-          flex-shrink: 0;
+          display:grid;
+          place-items:center;
+          width:37px;
+          height:37px;
+          flex-shrink:0;
+          border-radius:12px;
+          background:#f0eaff;
+          color:#7950e8;
+          font-weight:800;
+          font-size:13px;
         }
 
         .um-user-name {
-          font-weight: 650;
-          color: #272b40;
+          color:#38294e;
+          font-size:11px;
+          font-weight:800;
         }
 
         .um-muted {
-          color: #999daf;
-          font-size: 11px;
-          margin-top: 4px;
+          margin-top:4px;
+          color:#a39cad;
+          font-size:10px;
         }
 
         .um-badge {
-          display: inline-flex;
-          padding: 5px 9px;
-          border-radius: 20px;
-          font-size: 10px;
-          font-weight: 700;
-          text-transform: capitalize;
+          display:inline-flex;
+          align-items:center;
+          gap:5px;
+          padding:5px 9px;
+          border-radius:20px;
+          font-size:9px;
+          font-weight:800;
+          text-transform:capitalize;
+          white-space:nowrap;
         }
 
-        .um-badge.success {
-          background: #e8f8ef;
-          color: #16834b;
-        }
-
-        .um-badge.warning {
-          background: #fff5df;
-          color: #a76b00;
-        }
-
-        .um-badge.danger {
-          background: #ffeded;
-          color: #d44343;
-        }
-
-        .um-badge.neutral {
-          background: #f0f1f5;
-          color: #656b7e;
-        }
+        .um-badge.success {color:#16885b;background:#e7f8ef;}
+        .um-badge.warning {color:#a36c12;background:#fff4df;}
+        .um-badge.danger {color:#d44950;background:#ffeded;}
+        .um-badge.neutral {color:#746b83;background:#f0eef4;}
 
         .um-icon-btn {
-          border: 1px solid #e9eaf0;
-          background: white;
-          border-radius: 8px;
-          padding: 7px;
-          color: #6746df;
-          cursor: pointer;
-          display: inline-flex;
+          display:inline-flex;
+          align-items:center;
+          justify-content:center;
+          width:33px;
+          height:33px;
+          border:1px solid #eae5f2;
+          border-radius:9px;
+          background:white;
+          color:#7950e8;
+          cursor:pointer;
+        }
+
+        .um-icon-btn:hover {
+          background:#f3efff;
+          border-color:#cdbcf5;
         }
 
         .um-empty {
-          text-align: center;
-          padding: 45px 15px;
-          color: #969aab;
-          font-size: 13px;
+          padding:48px 15px!important;
+          text-align:center;
+          color:#9991a6!important;
         }
 
         .um-error {
-          display: flex;
-          gap: 10px;
-          align-items: center;
-          padding: 14px;
-          border: 1px solid #ffdada;
-          background: #fff6f6;
-          color: #bd3838;
-          border-radius: 10px;
-          margin-bottom: 15px;
-          font-size: 12px;
+          display:flex;
+          align-items:center;
+          gap:9px;
+          margin-bottom:15px;
+          padding:13px;
+          border:1px solid #ffd9d9;
+          border-radius:10px;
+          background:#fff4f4;
+          color:#b83d46;
+          font-size:12px;
+        }
+
+        .um-pagination {
+          display:flex;
+          align-items:center;
+          justify-content:space-between;
+          flex-wrap:wrap;
+          gap:12px;
+          padding:15px 17px;
+          border-top:1px solid #f0edf5;
+        }
+
+        .um-pagination-info {
+          color:#9991a6;
+          font-size:10px;
+        }
+
+        .um-page-controls {
+          display:flex;
+          align-items:center;
+          gap:7px;
+        }
+
+        .um-page-number {
+          display:grid;
+          place-items:center;
+          min-width:31px;
+          height:31px;
+          padding:0 8px;
+          border:1px solid #eae6f1;
+          border-radius:8px;
+          background:white;
+          color:#776d88;
+          font-size:11px;
+          cursor:pointer;
+        }
+
+        .um-page-number.active {
+          border-color:#7950e8;
+          background:#7950e8;
+          color:white;
+        }
+
+        .um-page-number:disabled {
+          opacity:.4;
+          cursor:not-allowed;
         }
 
         .um-modal-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(20, 22, 38, .5);
-          z-index: 1000;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 18px;
+          position:fixed;
+          inset:0;
+          z-index:1200;
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          padding:18px;
+          background:#17102788;
+          backdrop-filter:blur(5px);
         }
 
         .um-modal {
-          width: 100%;
-          max-width: 530px;
-          max-height: 90vh;
-          overflow-y: auto;
-          background: white;
-          border-radius: 15px;
-          padding: 22px;
-          box-shadow: 0 20px 60px rgba(0,0,0,.15);
+          width:100%;
+          max-width:540px;
+          max-height:90vh;
+          overflow:auto;
+          padding:23px;
+          border:1px solid #eeeaf4;
+          border-radius:18px;
+          background:white;
+          box-shadow:0 25px 80px #17102735;
         }
 
         .um-modal-head {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 18px;
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          margin-bottom:20px;
         }
 
         .um-modal-head h3 {
-          margin: 0;
-          font-size: 18px;
+          margin:0;
+          color:#382653;
+          font:800 17px Manrope,sans-serif;
+        }
+
+        .um-profile-top {
+          display:flex;
+          align-items:center;
+          gap:13px;
+          margin-bottom:20px;
+          padding:15px;
+          border-radius:13px;
+          background:#f8f5ff;
+        }
+
+        .um-profile-top .um-avatar {
+          width:49px;
+          height:49px;
+          border-radius:15px;
+          font-size:18px;
+        }
+
+        .um-profile-top strong {
+          display:block;
+          color:#392654;
+          font-size:13px;
+        }
+
+        .um-profile-top span {
+          display:block;
+          margin-top:5px;
+          color:#968ba9;
+          font-size:10px;
         }
 
         .um-detail-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 13px;
+          display:grid;
+          grid-template-columns:1fr 1fr;
+          gap:11px;
         }
 
         .um-detail {
-          background: #f8f8fc;
-          border-radius: 9px;
-          padding: 12px;
-          min-width: 0;
-          overflow-wrap: anywhere;
+          min-width:0;
+          padding:13px;
+          border:1px solid #f0edf5;
+          border-radius:11px;
+          overflow-wrap:anywhere;
         }
 
         .um-detail label {
-          display: block;
-          color: #9296a7;
-          font-size: 10px;
-          margin-bottom: 6px;
+          display:block;
+          margin-bottom:7px;
+          color:#9c94a8;
+          font-size:9px;
+          font-weight:700;
+          text-transform:uppercase;
         }
 
         .um-detail strong {
-          font-size: 12px;
-          color: #303449;
+          color:#433653;
+          font-size:11px;
         }
 
-        .um-modal-actions {
-          display: flex;
-          gap: 9px;
-          flex-wrap: wrap;
-          margin-top: 20px;
+        .um-modal-footer {
+          display:flex;
+          justify-content:flex-end;
+          margin-top:20px;
         }
 
-        @media(max-width: 900px) {
-          .um-stats {
-            grid-template-columns: repeat(2, 1fr);
-          }
+        @media(max-width:1050px) {
+          .um-stats {grid-template-columns:repeat(2,minmax(0,1fr));}
         }
 
-        @media(max-width: 600px) {
-          .um-title {
-            font-size: 21px;
-          }
+        @media(max-width:600px) {
+          .um-header {align-items:flex-start;flex-direction:column;}
+          .um-title {font-size:23px;}
+          .um-toolbar {align-items:stretch;}
+          .um-search {min-width:100%;}
+          .um-select {flex:1;min-width:0;}
+          .um-detail-grid {grid-template-columns:1fr;}
+          .um-pagination {align-items:flex-start;flex-direction:column;}
+        }
 
-          .um-detail-grid {
-            grid-template-columns: 1fr;
-          }
+        @media(max-width:380px) {
+          .um-stats {grid-template-columns:1fr;}
         }
       `}</style>
 
-      <div className="um-header">
+      <header className="um-header">
         <div>
+          <span className="um-eyebrow">MEMBER DIRECTORY</span>
           <h1 className="um-title">Users Management</h1>
           <p className="um-subtitle">
-            Manage registered members and their account status.
+            Manage and monitor all registered WowMate accounts.
           </p>
         </div>
 
         <div className="um-actions">
-          <button
-            className="um-btn"
-            onClick={fetchUsers}
-            disabled={loading}
-          >
+          <button className="um-btn" onClick={fetchUsers} disabled={loading}>
             <RefreshCw size={14} />
-            Refresh
+            {loading ? "Refreshing..." : "Refresh"}
           </button>
-
-          <button
-            className="um-btn primary"
-            onClick={exportCSV}
-            disabled={!filteredUsers.length}
-          >
+          <button className="um-btn primary" onClick={exportCSV} disabled={!users.length}>
             <Download size={14} />
             Export CSV
           </button>
         </div>
-      </div>
+      </header>
 
       {error && (
         <div className="um-error">
           <AlertCircle size={17} />
-          <span>{error}</span>
+          {error}
         </div>
       )}
 
-      <div className="um-stats">
-        <div className="um-stat">
+      <section className="um-stats">
+        <article className="um-stat">
           <div className="um-stat-top">
-            Total Users
-            <span className="um-stat-icon">
-              <Users size={17} />
-            </span>
+            Total registered accounts
+            <span className="um-stat-icon purple"><Users size={19}/></span>
           </div>
-          <div className="um-stat-value">{stats.total}</div>
-        </div>
+          <div className="um-stat-value">{stats.total.toLocaleString("en-IN")}</div>
+          <div className="um-stat-note">All matching database records</div>
+        </article>
 
-        <div className="um-stat">
+        <article className="um-stat">
           <div className="um-stat-top">
-            Active Users
-            <span className="um-stat-icon">
-              <UserCheck size={17} />
-            </span>
+            Active on this page
+            <span className="um-stat-icon green"><UserCheck size={19}/></span>
           </div>
           <div className="um-stat-value">{stats.active}</div>
-        </div>
+          <div className="um-stat-note">Current page results</div>
+        </article>
 
-        <div className="um-stat">
+        <article className="um-stat">
           <div className="um-stat-top">
-            Suspended
-            <span className="um-stat-icon">
-              <ShieldAlert size={17} />
-            </span>
+            Suspended on this page
+            <span className="um-stat-icon orange"><ShieldAlert size={19}/></span>
           </div>
           <div className="um-stat-value">{stats.suspended}</div>
-        </div>
+          <div className="um-stat-note">Current page results</div>
+        </article>
 
-        <div className="um-stat">
+        <article className="um-stat">
           <div className="um-stat-top">
-            Blocked
-            <span className="um-stat-icon">
-              <UserX size={17} />
-            </span>
+            Blocked on this page
+            <span className="um-stat-icon red"><UserX size={19}/></span>
           </div>
           <div className="um-stat-value">{stats.blocked}</div>
-        </div>
-      </div>
+          <div className="um-stat-note">Current page results</div>
+        </article>
+      </section>
 
-      <div className="um-panel">
+      <section className="um-panel">
         <div className="um-toolbar">
           <div className="um-search">
-            <Search size={16} />
+            <Search size={17}/>
             <input
-              type="text"
-              placeholder="Search name, email, mobile or user ID..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => changeFilter(setSearch, e.target.value)}
+              placeholder="Search name, email or mobile..."
             />
           </div>
 
           <select
             className="um-select"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            value={role}
+            onChange={(e) => changeFilter(setRole, e.target.value)}
+          >
+            <option value="all">All account types</option>
+            <option value="user">Members</option>
+            <option value="broker">Brokers</option>
+          </select>
+
+          <select
+            className="um-select"
+            value={status}
+            onChange={(e) => changeFilter(setStatus, e.target.value)}
           >
             <option value="all">All statuses</option>
             <option value="active">Active</option>
             <option value="suspended">Suspended</option>
             <option value="blocked">Blocked</option>
-          </select>
-
-          <select
-            className="um-select"
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-          >
-            <option value="all">All roles</option>
-            <option value="user">User</option>
-            <option value="broker">Broker</option>
-            <option value="admin">Admin</option>
           </select>
         </div>
 
@@ -749,207 +722,166 @@ export default function UsersManagement() {
               <tr>
                 <th>Member</th>
                 <th>Mobile</th>
-                <th>Role</th>
-                <th>Email Verification</th>
-                <th>Account Status</th>
-                <th>Joined Date</th>
-                <th>Action</th>
+                <th>Account type</th>
+                <th>Email verification</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Details</th>
               </tr>
             </thead>
 
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan="7" className="um-empty">
-                    Loading registered users...
-                  </td>
-                </tr>
-              ) : filteredUsers.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="um-empty">
-                    No users found.
-                  </td>
-                </tr>
-              ) : (
-                filteredUsers.map((user) => (
-                  <tr key={user._id}>
-                    <td>
-                      <div className="um-user">
-                        <div className="um-avatar">
-                          {(user.fullName || "U")
-                            .charAt(0)
-                            .toUpperCase()}
-                        </div>
-
-                        <div>
-                          <div className="um-user-name">
-                            {user.fullName || "Unknown"}
-                          </div>
-                          <div className="um-muted">
-                            {user.email || "—"}
-                          </div>
-                        </div>
+                <tr><td colSpan="7" className="um-empty">Loading registered accounts...</td></tr>
+              ) : users.length === 0 ? (
+                <tr><td colSpan="7" className="um-empty">No matching accounts found.</td></tr>
+              ) : users.map((user) => (
+                <tr key={user._id}>
+                  <td>
+                    <div className="um-user">
+                      <div className="um-avatar">
+                        {(user.fullName || "U").charAt(0).toUpperCase()}
                       </div>
-                    </td>
+                      <div>
+                        <div className="um-user-name">{user.fullName || "Unknown member"}</div>
+                        <div className="um-muted">{user.email || "No email"}</div>
+                      </div>
+                    </div>
+                  </td>
 
-                    <td>{user.mobile || "—"}</td>
+                  <td>{user.mobile || "—"}</td>
 
-                    <td>
-                      <span className="um-badge neutral">
-                        {user.role || "user"}
-                      </span>
-                    </td>
+                  <td>
+                    <span className="um-badge neutral">
+                      {user.role === "broker" ? "Broker" : user.role || "User"}
+                    </span>
+                  </td>
 
-                    <td>
-                      <span
-                        className={`um-badge ${
-                          user.isEmailVerified
-                            ? "success"
-                            : "warning"
-                        }`}
-                      >
-                        {user.isEmailVerified
-                          ? "Verified"
-                          : "Not verified"}
-                      </span>
-                    </td>
+                  <td>
+                    <span className={`um-badge ${user.isEmailVerified ? "success" : "warning"}`}>
+                      {user.isEmailVerified ? "Verified" : "Pending"}
+                    </span>
+                  </td>
 
-                    <td>
-                      <span
-                        className={`um-badge ${statusClass(
-                          user.accountStatus || "active"
-                        )}`}
-                      >
-                        {user.accountStatus || "active"}
-                      </span>
-                    </td>
+                  <td>
+                    <span className={`um-badge ${
+                      getStatus(user.accountStatus) === "active" ? "success" :
+                      getStatus(user.accountStatus) === "suspended" ? "warning" :
+                      getStatus(user.accountStatus) === "blocked" ? "danger" : "neutral"
+                    }`}>
+                      {statusLabel(user.accountStatus)}
+                    </span>
+                  </td>
 
-                    <td>{formatDate(user.createdAt)}</td>
+                  <td>{formatDate(user.createdAt)}</td>
 
-                    <td>
-                      <button
-                        className="um-icon-btn"
-                        title="View user details"
-                        onClick={() => setSelectedUser(user)}
-                      >
-                        <Eye size={15} />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
+                  <td>
+                    <button
+                      className="um-icon-btn"
+                      title="View account details"
+                      onClick={() => setSelectedUser(user)}
+                    >
+                      <Eye size={15}/>
+                    </button>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
-      </div>
+
+        <div className="um-pagination">
+          <span className="um-pagination-info">
+            Showing {users.length ? (page - 1) * pagination.limit + 1 : 0}
+            {"–"}{(page - 1) * pagination.limit + users.length}
+            {" "}of {pagination.total} accounts
+          </span>
+
+          <div className="um-page-controls">
+            <button
+              className="um-page-number"
+              disabled={page <= 1 || loading}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              aria-label="Previous page"
+            >
+              <ChevronLeft size={15}/>
+            </button>
+
+            <span className="um-page-number active">{page}</span>
+
+            <button
+              className="um-page-number"
+              disabled={page >= pagination.totalPages || loading}
+              onClick={() => setPage((p) => p + 1)}
+              aria-label="Next page"
+            >
+              <ChevronRight size={15}/>
+            </button>
+          </div>
+        </div>
+      </section>
 
       {selectedUser && (
-        <div
-          className="um-modal-overlay"
-          onClick={() => setSelectedUser(null)}
-        >
-          <div
-            className="um-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="um-modal-overlay" onClick={() => setSelectedUser(null)}>
+          <div className="um-modal" onClick={(e) => e.stopPropagation()}>
             <div className="um-modal-head">
-              <h3>Member Details</h3>
-
-              <button
-                className="um-icon-btn"
-                onClick={() => setSelectedUser(null)}
-              >
-                <X size={17} />
+              <h3>Account Details</h3>
+              <button className="um-icon-btn" onClick={() => setSelectedUser(null)}>
+                <X size={17}/>
               </button>
+            </div>
+
+            <div className="um-profile-top">
+              <div className="um-avatar">
+                {(selectedUser.fullName || "U").charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <strong>{selectedUser.fullName || "Unknown member"}</strong>
+                <span>{selectedUser.role === "broker" ? "Broker account" : "Member account"}</span>
+              </div>
             </div>
 
             <div className="um-detail-grid">
               <div className="um-detail">
-                <label>Full Name</label>
-                <strong>{selectedUser.fullName || "—"}</strong>
-              </div>
-
-              <div className="um-detail">
-                <label>Email Address</label>
+                <label><Mail size={11}/> Email address</label>
                 <strong>{selectedUser.email || "—"}</strong>
               </div>
 
               <div className="um-detail">
-                <label>Mobile Number</label>
+                <label><Phone size={11}/> Mobile number</label>
                 <strong>{selectedUser.mobile || "—"}</strong>
               </div>
 
               <div className="um-detail">
-                <label>Role</label>
+                <label><Briefcase size={11}/> Account type</label>
                 <strong>{selectedUser.role || "user"}</strong>
               </div>
 
               <div className="um-detail">
-                <label>Account Status</label>
-                <strong>
-                  {selectedUser.accountStatus || "active"}
-                </strong>
+                <label><ShieldCheck size={11}/> Account status</label>
+                <strong>{statusLabel(selectedUser.accountStatus)}</strong>
               </div>
 
               <div className="um-detail">
-                <label>Email Verification</label>
-                <strong>
-                  {selectedUser.isEmailVerified
-                    ? "Verified"
-                    : "Not verified"}
-                </strong>
+                <label><UserRound size={11}/> Email verification</label>
+                <strong>{selectedUser.isEmailVerified ? "Verified" : "Not verified"}</strong>
               </div>
 
               <div className="um-detail">
-                <label>Registration Date</label>
+                <label><CalendarDays size={11}/> Registration date</label>
                 <strong>{formatDate(selectedUser.createdAt)}</strong>
               </div>
 
-              <div className="um-detail">
-                <label>User ID</label>
+              <div className="um-detail" style={{gridColumn:"1 / -1"}}>
+                <label>Account ID</label>
                 <strong>{selectedUser._id || "—"}</strong>
               </div>
             </div>
 
-            <div className="um-modal-actions">
-              {selectedUser.accountStatus !== "active" && (
-                <button
-                  className="um-btn primary"
-                  disabled={updatingId === selectedUser._id}
-                  onClick={() =>
-                    updateUserStatus(selectedUser._id, "active")
-                  }
-                >
-                  <CheckCircle size={14} />
-                  Activate
-                </button>
-              )}
-
-              {selectedUser.accountStatus !== "suspended" && (
-                <button
-                  className="um-btn"
-                  disabled={updatingId === selectedUser._id}
-                  onClick={() =>
-                    updateUserStatus(selectedUser._id, "suspended")
-                  }
-                >
-                  <ShieldAlert size={14} />
-                  Suspend
-                </button>
-              )}
-
-              {selectedUser.accountStatus !== "blocked" && (
-                <button
-                  className="um-btn danger"
-                  disabled={updatingId === selectedUser._id}
-                  onClick={() =>
-                    updateUserStatus(selectedUser._id, "blocked")
-                  }
-                >
-                  <Ban size={14} />
-                  Block
-                </button>
-              )}
+            <div className="um-modal-footer">
+              <button className="um-btn primary" onClick={() => setSelectedUser(null)}>
+                Close details
+              </button>
             </div>
           </div>
         </div>

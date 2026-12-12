@@ -13,8 +13,10 @@ import {
 } from "lucide-react";
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://wowmate.co.in"
-).replace(/\/$/, "");
+  import.meta.env.VITE_API_URL || ""
+)
+  .replace(/\/$/, "")
+  .replace(/\/api$/, "");
 
 function formatDate(date) {
   if (!date) return "Date unavailable";

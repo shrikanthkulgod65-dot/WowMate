@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { ShieldCheck, Eye, EyeOff, LockKeyhole } from "lucide-react";
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || "http://wowmate.co.in"
+  import.meta.env.VITE_API_URL || ""
 )
   .replace(/\/$/, "")
   .replace(/\/api$/, "");

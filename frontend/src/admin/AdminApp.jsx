@@ -28,7 +28,6 @@ import ProfileManagement from "./pages/ProfileManagement";
 import ReportsManagement from "./pages/ReportsManagement";
 import SubscriptionManagement from "./pages/SubscriptionManagement";
 import UsersManagement from "./pages/UsersManagement";
-
 // Sidebar menu
 const menuItems = [
   { title: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
