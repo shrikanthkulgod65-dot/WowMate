@@ -1,4 +1,4 @@
-const API_BASE_URL = "/api";
+const API_BASE_URL = "https://wowmate-backend.vercel.app/api";
 
 async function apiRequest(endpoint, data) {
   let response;

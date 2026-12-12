@@ -43,7 +43,7 @@ export default function AdminLogin() {
       setLoading(true);
 
       // Step 1: Login using existing WowMate authentication API
-      const loginResponse = await fetch(`${API_URL}/api/auth/login`, {
+      const loginResponse = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -77,7 +77,7 @@ export default function AdminLogin() {
 
       // Step 3: Verify actual Founder access with protected backend API
       const verifyResponse = await fetch(
-        `${API_URL}/api/admin/dashboard`,
+        `${API_URL}/admin/dashboard`,
         {
           method: "GET",
           headers: {
