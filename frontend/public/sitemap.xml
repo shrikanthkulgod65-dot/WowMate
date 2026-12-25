@@ -1,4 +1,6 @@
-<?xml version="1.0" encoding="UTF-8"?>
+cd C:\Users\HP\OneDrive\Desktop\wowmarriage
+
+$xml = @'
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://wowmate.co.in/</loc></url>
   <url><loc>https://wowmate.co.in/farmer-matrimony</loc></url>
@@ -12,3 +14,14 @@
   <url><loc>https://wowmate.co.in/terms</loc></url>
   <url><loc>https://wowmate.co.in/marriage-biodata-maker</loc></url>
 </urlset>
+'@
+
+$path = (Resolve-Path ".\frontend\public\sitemap.xml").Path
+
+[System.IO.File]::WriteAllText(
+    $path,
+    $xml,
+    [System.Text.UTF8Encoding]::new($false)
+)
+
+Get-Content $path -TotalCount 3
