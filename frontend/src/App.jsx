@@ -1,6 +1,4 @@
 
-import { useEffect, useState } from "react";
-
 import {
   BrowserRouter,
   Link,
@@ -24,6 +22,7 @@ import Contact from "./pages/contact";
 import DiscoverProfiles from "./pages/DiscoverProfiles";
 import FarmerMatrimony from "./pages/FarmerMatrimony";
 import Home from "./pages/Home";
+import MarriageBiodataMaker from "./pages/MarriageBiodataMaker";
 import MyProfile from "./pages/MyProfile";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import ProfessionalMatrimony from "./pages/ProfessionalMatrimony";
@@ -36,10 +35,7 @@ import Register from "./pages/auth/Register";
 
 import "./admin/styles/admin.css";
 import "./index.css";
-
-// --------------------------------------------------
-// Coming Soon / Page Not Found
-// --------------------------------------------------
+import SEO from "./components/SEO.jsx";
 
 function ComingSoon({ title }) {
   return (
@@ -47,7 +43,6 @@ function ComingSoon({ title }) {
       <span className="eyebrow">WOWMATE</span>
       <h1>{title}</h1>
       <p>This page is part of our upcoming development phase.</p>
-
       <Link to="/" className="primary-button">
         Back to Home
       </Link>
@@ -55,82 +50,14 @@ function ComingSoon({ title }) {
   );
 }
 
-// --------------------------------------------------
-// Subscription Access Protection
-// Used for paid features such as Advanced Search
-// --------------------------------------------------
-
-function RequireSubscription({ children, requiredFeature }) {
+function RequireAuth({ children }) {
+  const token = localStorage.getItem("token");
   const location = useLocation();
-  const [access, setAccess] = useState("checking");
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function verifySubscription() {
-      const token =
-        localStorage.getItem("token") ||
-        sessionStorage.getItem("token");
-
-      if (!token) {
-        if (!cancelled) {
-          setAccess("blocked");
-        }
-        return;
-      }
-
-      try {
-        const response = await fetch("/api/subscriptions/me", {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        const data = await response.json().catch(() => ({}));
-
-        const featureAllowed =
-          requiredFeature &&
-          data.features?.[requiredFeature] === true;
-
-        if (!cancelled) {
-          setAccess(
-            response.ok &&
-              data.active === true &&
-              featureAllowed
-              ? "allowed"
-              : "blocked"
-          );
-        }
-      } catch (error) {
-        console.error("Subscription verification failed:", error);
-
-        if (!cancelled) {
-          setAccess("blocked");
-        }
-      }
-    }
-
-    verifySubscription();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [requiredFeature]);
-
-  if (access === "checking") {
-    return (
-      <main style={{ padding: 30, textAlign: "center" }}>
-        Checking subscription access...
-      </main>
-    );
-  }
-
-  if (access !== "allowed") {
+  if (!token) {
     return (
       <Navigate
-        to="/subscription-plans"
+        to="/login"
         replace
         state={{ from: location.pathname }}
       />
@@ -139,10 +66,6 @@ function RequireSubscription({ children, requiredFeature }) {
 
   return children;
 }
-
-// --------------------------------------------------
-// Main Website Routes
-// --------------------------------------------------
 
 function AppRoutes() {
   const { pathname } = useLocation();
@@ -154,6 +77,8 @@ function AppRoutes() {
 
   return (
     <>
+      <SEO />
+
       {!isAuthPage && !isAdminPage && <Navbar />}
 
       <Routes>
@@ -161,7 +86,11 @@ function AppRoutes() {
 
         <Route path="/" element={<Home />} />
 
-        {/* Matrimony Categories */}
+        {/* MARRIAGE BIODATA SEO LANDING PAGE */}
+        <Route
+          path="/marriage-biodata-maker"
+          element={<MarriageBiodataMaker />}
+        />
 
         <Route
           path="/farmer-matrimony"
@@ -173,84 +102,68 @@ function AppRoutes() {
           element={<ProfessionalMatrimony />}
         />
 
-        {/* Broker Services */}
-
         <Route path="/broker" element={<Brokerservices />} />
-        <Route
-          path="/broker-matrimony"
-          element={<Brokerservices />}
-        />
-        <Route
-          path="/broker-services"
-          element={<Brokerservices />}
-        />
+        <Route path="/broker-matrimony" element={<Brokerservices />} />
+        <Route path="/broker-services" element={<Brokerservices />} />
 
-        {/* Authentication */}
+        {/* AUTHENTICATION ROUTES */}
 
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* Member Dashboard */}
+        {/* USER DASHBOARD AND PROFILE */}
 
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/my-profile" element={<MyProfile />} />
-        <Route
-          path="/dashboard/my-profile"
-          element={<MyProfile />}
-        />
+        <Route path="/dashboard/my-profile" element={<MyProfile />} />
 
-       <Route path="/search" element={<SearchResults />} />
+        {/* SEARCH ROUTES */}
 
-<Route path="/search-results" element={<SearchResults />} />
+        <Route path="/search" element={<SearchResults />} />
+        <Route path="/search-results" element={<SearchResults />} />
 
-        {/* Discover Profiles - No Subscription Gate */}
+        {/* PROTECTED DISCOVERY ROUTES */}
 
         <Route
           path="/discover"
-          element={<DiscoverProfiles />}
+          element={
+            <RequireAuth>
+              <DiscoverProfiles />
+            </RequireAuth>
+          }
         />
 
         <Route
           path="/discover-profiles"
-          element={<DiscoverProfiles />}
+          element={
+            <RequireAuth>
+              <DiscoverProfiles />
+            </RequireAuth>
+          }
         />
 
-        {/* AI Match */}
-
         <Route path="/AIMatch" element={<AIMatch />} />
-
-        {/* Member Interests */}
 
         <Route
           path="/my-interests"
           element={<ComingSoon title="My Interests" />}
         />
 
-        {/* Information Pages */}
+        {/* INFORMATIONAL PAGES */}
 
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
-        <Route path="/blog" element={<Blog />} />
-
-        {/* Payment */}
-
-        
 
         <Route
           path="/subscription-plans"
           element={<SubscriptionPlans />}
         />
 
-        {/* Legal Pages */}
-
-        <Route
-          path="/privacy-policy"
-          element={<PrivacyPolicy />}
-        />
-
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/blog" element={<Blog />} />
 
-        {/* ADMIN PANEL */}
+        {/* FOUNDER & CEO ADMIN PANEL */}
 
         <Route path="/admin/*" element={<AdminApp />} />
 
@@ -266,10 +179,6 @@ function AppRoutes() {
     </>
   );
 }
-
-// --------------------------------------------------
-// Main Application
-// --------------------------------------------------
 
 export default function App() {
   return (
