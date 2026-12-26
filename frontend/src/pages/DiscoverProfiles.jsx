@@ -978,13 +978,6 @@ export default function DiscoverProfiles() {
           font-size: 13px;
         }
 
-        .discover-note {
-          padding: 0 0 35px;
-          color: #8a7781;
-          text-align: center;
-          font-size: 11px;
-          line-height: 1.7;
-        }
 
         .discover-modal-backdrop {
           position: fixed;
