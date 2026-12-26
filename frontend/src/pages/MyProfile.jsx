@@ -1,3 +1,6 @@
+// Updated: profile cache is account-scoped so a newly registered user does not see
+// another account's previously cached profile details. The server profile is the
+// source of truth; account name is not automatically copied into a blank profile.
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -8,6 +11,27 @@ import {
 
 const STORAGE_KEY = "apnishaadiMyProfile";
 const TOKEN_KEY = "token";
+
+// Keep browser-cached profile data separate for each signed-in account.
+// JWT user IDs are preferred; the token itself is a safe session-specific fallback.
+function getProfileStorageKey() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) return `${STORAGE_KEY}:guest`;
+
+  try {
+    const payloadPart = token.split(".")[1];
+    if (payloadPart) {
+      const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+      const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")));
+      const userId = payload.id || payload._id || payload.userId || payload.sub;
+      if (userId) return `${STORAGE_KEY}:${String(userId)}`;
+    }
+  } catch (error) {
+    console.warn("Could not identify the signed-in account from the token.", error);
+  }
+
+  return `${STORAGE_KEY}:session:${token}`;
+}
 const emptyProfile = {
   fullName: "", age: "", gender: "", maritalStatus: "", religion: "",
   community: "", profession: "", education: "", location: "", income: "",
@@ -30,10 +54,10 @@ const templates = [
 
 function readSavedProfile() {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? { ...emptyProfile, ...JSON.parse(saved) } : emptyProfile;
+    const saved = localStorage.getItem(getProfileStorageKey());
+    return saved ? { ...emptyProfile, ...JSON.parse(saved) } : { ...emptyProfile };
   } catch {
-    return emptyProfile;
+    return { ...emptyProfile };
   }
 }
 
@@ -73,7 +97,7 @@ function mapServerProfile(server = {}, user = {}, fallback = emptyProfile) {
   return {
     ...emptyProfile,
     ...fallback,
-    fullName: user.fullName || user.name || source.fullName || source.name || fallback.fullName || "",
+    fullName: source.fullName || source.name || fallback.fullName || "",
     email: user.email || source.email || fallback.email || "",
     mobile: user.mobile || user.phone || source.mobile || source.phone || fallback.mobile || "",
     dateOfBirth,
@@ -143,7 +167,7 @@ export default function MyProfile() {
 
         if (!cancelled) {
           setProfile(merged);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          localStorage.setItem(getProfileStorageKey(), JSON.stringify(merged));
         }
       } catch (error) {
         console.error("Unable to load profile from server; using saved profile:", error);
@@ -223,7 +247,7 @@ export default function MyProfile() {
         }
       }
 
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+      localStorage.setItem(getProfileStorageKey(), JSON.stringify(profile));
       setIsEditing(false);
       setMessage("Your profile has been saved successfully.");
     } catch (error) {
