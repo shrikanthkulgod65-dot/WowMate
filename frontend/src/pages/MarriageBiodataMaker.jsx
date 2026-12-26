@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -65,6 +65,96 @@ const steps = [
 ];
 
 export default function MarriageBiodataMaker() {
+  useEffect(() => {
+    const pageUrl = "https://wowmate.co.in/marriage-biodata-maker";
+    const pageTitle = "Marriage Biodata Maker Online | 5 PDF Templates - WowMate";
+    const pageDescription =
+      "Create an Indian marriage biodata online with WowMate. Add personal, education, career and family details, choose from 5 designs, preview your biodata and download it as a PDF.";
+
+    document.title = pageTitle;
+
+    const setMeta = (selector, attribute, key, content) => {
+      let element = document.head.querySelector(selector);
+      if (!element) {
+        element = document.createElement("meta");
+        element.setAttribute(attribute, key);
+        document.head.appendChild(element);
+      }
+      element.setAttribute("content", content);
+    };
+
+    setMeta('meta[name="description"]', "name", "description", pageDescription);
+    setMeta('meta[name="robots"]', "name", "robots", "index,follow,max-image-preview:large");
+    setMeta('meta[property="og:type"]', "property", "og:type", "website");
+    setMeta('meta[property="og:title"]', "property", "og:title", pageTitle);
+    setMeta('meta[property="og:description"]', "property", "og:description", pageDescription);
+    setMeta('meta[property="og:url"]', "property", "og:url", pageUrl);
+    setMeta('meta[name="twitter:card"]', "name", "twitter:card", "summary");
+    setMeta('meta[name="twitter:title"]', "name", "twitter:title", pageTitle);
+    setMeta('meta[name="twitter:description"]', "name", "twitter:description", pageDescription);
+
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.setAttribute("rel", "canonical");
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute("href", pageUrl);
+
+    const structuredData = {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          "@id": `${pageUrl}#webpage`,
+          url: pageUrl,
+          name: pageTitle,
+          description: pageDescription,
+          isPartOf: { "@type": "WebSite", name: "WowMate", url: "https://wowmate.co.in/" }
+        },
+        {
+          "@type": "FAQPage",
+          mainEntity: [
+            {
+              "@type": "Question",
+              name: "What is a marriage biodata?",
+              acceptedAnswer: { "@type": "Answer", text: "A marriage biodata is a short personal document that introduces someone to prospective marriage partners and their families. It commonly includes personal, education, career and family information." }
+            },
+            {
+              "@type": "Question",
+              name: "Can I add my photograph to the biodata?",
+              acceptedAnswer: { "@type": "Answer", text: "Yes. The biodata creator supports adding a profile photograph so it can appear in your selected design." }
+            },
+            {
+              "@type": "Question",
+              name: "Can I choose a biodata design?",
+              acceptedAnswer: { "@type": "Answer", text: "Yes. WowMate provides five design options: Traditional Classic, Floral Elegance, Modern Editorial, Indian Heritage and Classic Black & White." }
+            },
+            {
+              "@type": "Question",
+              name: "Can I download my marriage biodata?",
+              acceptedAnswer: { "@type": "Answer", text: "Yes. After entering your details and selecting a design, you can preview the biodata and download it as a PDF." }
+            },
+            {
+              "@type": "Question",
+              name: "What information should I include?",
+              acceptedAnswer: { "@type": "Answer", text: "You can include the details you are comfortable sharing, such as your name, age, education, profession, location and family background. Review your biodata before sharing it." }
+            }
+          ]
+        }
+      ]
+    };
+
+    let schemaScript = document.getElementById("wowmate-biodata-seo-schema");
+    if (!schemaScript) {
+      schemaScript = document.createElement("script");
+      schemaScript.id = "wowmate-biodata-seo-schema";
+      schemaScript.type = "application/ld+json";
+      document.head.appendChild(schemaScript);
+    }
+    schemaScript.textContent = JSON.stringify(structuredData);
+  }, []);
+
   return (
     <main className="biodata-maker-page">
       <style>{`
@@ -105,7 +195,7 @@ export default function MarriageBiodataMaker() {
         <div className="bm-wrap bm-hero-grid">
           <div>
             <span className="bm-eyebrow"><Sparkles size={14} /> WowMate Biodata Studio</span>
-            <h1>Create a beautiful <span>marriage biodata</span> in minutes</h1>
+            <h1>Marriage Biodata Maker: Create Your <span>Indian Marriage Biodata</span> Online</h1>
             <p className="bm-hero-copy">
               Make a well-organised marriage biodata with your personal, education,
               career and family details. Choose a design, preview your information
@@ -142,7 +232,7 @@ export default function MarriageBiodataMaker() {
         <div className="bm-wrap">
           <div className="bm-section-head">
             <span className="bm-eyebrow">Simple process</span>
-            <h2>How to create your marriage biodata</h2>
+            <h2>How to create an Indian marriage biodata online</h2>
             <p>Prepare your biodata in three straightforward steps. Add the information you want to share and choose a layout that presents it clearly.</p>
           </div>
           <div className="bm-steps">
@@ -161,7 +251,7 @@ export default function MarriageBiodataMaker() {
         <div className="bm-wrap">
           <div className="bm-section-head">
             <span className="bm-eyebrow">Choose your look</span>
-            <h2>Five marriage biodata designs</h2>
+            <h2>Choose from five marriage biodata templates</h2>
             <p>Choose from five different visual styles, from traditional Indian-inspired details to a clean, modern presentation.</p>
           </div>
           <div className="bm-designs">
@@ -212,7 +302,7 @@ export default function MarriageBiodataMaker() {
         <div className="bm-wrap">
           <div className="bm-section-head">
             <span className="bm-eyebrow">Frequently asked questions</span>
-            <h2>Marriage biodata maker FAQs</h2>
+            <h2>Marriage biodata maker: frequently asked questions</h2>
           </div>
           <div className="bm-faq">
             <details><summary>What is a marriage biodata?</summary><p>A marriage biodata is a short personal document that introduces someone to prospective marriage partners and their families. It commonly includes personal, education, career and family information.</p></details>
