@@ -213,7 +213,7 @@ export default function Dashboard() {
     }
   };
 
-  // Load only registered member profiles from the backend.
+  
   useEffect(() => {
     const token = getAuthToken();
 

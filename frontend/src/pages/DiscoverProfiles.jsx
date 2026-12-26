@@ -1550,10 +1550,7 @@ export default function DiscoverProfiles() {
           </section>
         </div>
 
-        <p className="discover-note">
-          Registered member profiles are loaded directly from your
-          Wowmate backend.
-        </p>
+        
       </div>
 
       {/* Profile details modal */}
